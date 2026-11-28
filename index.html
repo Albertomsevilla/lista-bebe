@@ -13,6 +13,8 @@
   /* CONFIGURACIÓN: enlace CSV de la hoja de Google (Archivo → Compartir → Publicar en la web → CSV).
      Vacío = usa el archivo lista-bebe.csv que va al lado. */
   const SHEET_CSV_URL = "";
+  /* Enlace de la aplicación web de Apps Script que guarda las reservas (termina en /exec). */
+  const RESERVAS_URL = "https://script.google.com/macros/s/AKfycbydVkw0XXj1llHIqALhJ4i9ADDo7dV7LBYs4XNHTqPBh4J_JYYpDmK11cg9J-n0WUJzfw/exec";
 </script>
 <style>
 /* Concepto: una nana visual. Cabecera de cielo nocturno con móvil de cuna balanceándose;
@@ -122,7 +124,27 @@ main { padding-block: 36px 24px; }
   padding: 10px 14px; border-radius: 12px; background: var(--soft); color: var(--ink); border: 1.5px solid var(--tone); }
 .card a.pick:hover { background: var(--tone); color: #1d2440; }
 .card a.pick svg { width: 18px; height: 18px; }
-.card a:focus-visible { outline: 3px solid var(--tone); outline-offset: 2px; }
+.card a:focus-visible, .card button:focus-visible, .card input:focus-visible { outline: 3px solid var(--tone); outline-offset: 2px; }
+.card button { font: inherit; cursor: pointer; }
+.card button.pick { flex: 1 1 120px; font-weight: 800; font-size: .92rem; padding: 10px 14px; border-radius: 12px;
+  background: var(--soft); color: var(--ink); border: 1.5px solid var(--tone); }
+.card button.pick:hover { background: var(--tone); color: #1d2440; }
+.reserve { display: flex; flex-direction: column; gap: 8px; }
+.reserve label { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.reserve input { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line);
+  background: var(--bg); color: var(--ink); width: 100%; }
+.reserve .row { display: flex; gap: 8px; }
+.reserve .ok { flex: 1; font-weight: 800; padding: 10px 14px; border-radius: 12px; border: 0; background: var(--ink); color: var(--surface); }
+.reserve .ok[disabled] { opacity: .6; cursor: default; }
+.reserve .cancel { font-weight: 700; padding: 10px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: transparent; color: var(--muted); }
+.reserve .err { font-size: .85rem; color: #c2416a; margin: 0; }
+.card.reserved { background: var(--soft); border-top-color: var(--line); }
+.card.reserved .name { color: var(--muted); }
+.locked { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink); }
+.locked svg { width: 18px; height: 18px; flex: none; color: var(--tone); }
+.locked span { min-width: 0; overflow-wrap: anywhere; }
+.locked small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
+.notice { margin: 16px 0 0; font-size: .9rem; color: var(--muted); text-align: center; }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 28px; }
 .how div { display: flex; gap: 12px; align-items: flex-start; }
 .how b { font-family: var(--display); font-weight: 600; width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--sleep-soft); color: var(--ink); }
@@ -162,7 +184,7 @@ footer svg { width: 22px; height: 22px; color: var(--care); vertical-align: -5px
     <div class="hero-text">
       <span class="eyebrow">Ya viene en camino</span>
       <h1>Lista del bebé</h1>
-      <p>Lo que nos hace falta para su llegada. Elige algo, pulsa «Me lo pido» y avísanos por WhatsApp: nosotros lo quitamos de la lista para que nadie lo repita.</p>
+      <p>Lo que nos hace falta para su llegada. Elige lo que quieras regalar, pon tu nombre y quedará reservado para que nadie lo repita.</p>
     </div>
     <svg class="mobile" viewBox="0 0 170 200" aria-hidden="true">
       <line x1="85" y1="0" x2="85" y2="34" stroke="#c9d3ef" stroke-width="2"/>
@@ -199,9 +221,10 @@ footer svg { width: 22px; height: 22px; color: var(--care); vertical-align: -5px
     </div>
     <div class="how">
       <div><b>1</b><p><strong>Elige</strong> algo de la lista que te apetezca regalar.</p></div>
-      <div><b>2</b><p><strong>Pulsa «Me lo pido»</strong> y mándanos el mensaje por WhatsApp.</p></div>
-      <div><b>3</b><p><strong>Lo quitamos</strong> de la lista para que nadie más lo compre.</p></div>
+      <div><b>2</b><p><strong>Pulsa «Lo regalo yo»</strong> y escribe tu nombre.</p></div>
+      <div><b>3</b><p><strong>Queda reservado</strong> a tu nombre y nadie más puede cogerlo.</p></div>
     </div>
+    <p class="notice" id="notice" aria-live="polite"></p>
     <main id="list-wrap"><div id="list"><p class="msg">Cargando la lista…</p></div></main>
   </div>
 </div>
@@ -258,7 +281,12 @@ const isYes = v => ["true", "verdadero", "si", "x", "1", "ya", "conseguido"].inc
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function styleFor(cat) { const n = norm(cat); for (const [re, k] of CAT_STYLE) if (re.test(n)) return k; return "sleep"; }
 
-let ITEMS = [];
+let ITEMS = [], reservas = {}, reservasOk = false, openForm = null, formError = "";
+const LOCK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+function savedName() { try { return localStorage.getItem("lista-bebe-nombre") || ""; } catch (e) { return ""; } }
+let mine = []; try { mine = JSON.parse(localStorage.getItem("lista-bebe-mias") || "[]"); } catch (e) {}
+function saveMine() { try { localStorage.setItem("lista-bebe-mias", JSON.stringify(mine)); } catch (e) {} }
 
 function toItems(rows) {
   const head = rows[0].map(norm);
@@ -267,8 +295,20 @@ function toItems(rows) {
   return rows.slice(1).map(r => ({
     cat: (r[c.cat] || "Otros").trim(), name: (r[c.name] || "").trim(), store: (r[c.store] || "").trim(),
     price: (r[c.price] || "").trim(), url: (r[c.url] || "").trim(), done: isYes(r[c.done]),
-  })).filter(i => i.name);
+  })).filter(i => i.name).map(i => ({ ...i, id: slug(i.name), open: /pa[ñn]al/.test(norm(i.name)) }));
 }
+
+async function loadReservas() {
+  if (!RESERVAS_URL) return;
+  try {
+    const res = await fetch(RESERVAS_URL + "?t=" + Date.now());
+    const data = await res.json();
+    reservas = data.reservas || {}; reservasOk = true;
+  } catch (e) { reservasOk = false; }
+  if (ITEMS.length) render();
+}
+loadReservas();
+setInterval(() => { if (!openForm && document.visibilityState === "visible") loadReservas(); }, 60000);
 
 function render() {
   const groups = new Map();
@@ -277,14 +317,14 @@ function render() {
   list.replaceChildren();
   let shown = 0;
   for (const [cat, its] of groups) {
-    const visible = its.filter(i => !i.done);
+    const visible = its.filter(i => !i.done).sort((a, b) => (!!reservas[a.id]) - (!!reservas[b.id]));
     if (!visible.length) continue;
     const k = styleFor(cat);
     const sec = el("section", "cat " + k);
     const head = el("div", "cat-head");
     const icon = el("div", "cat-icon"); icon.innerHTML = ICONS[k]; icon.setAttribute("aria-hidden", "true");
     const ht = el("div");
-    const left = its.filter(i => !i.done).length;
+    const left = its.filter(i => !i.done && !i.open && !reservas[i.id]).length;
     ht.append(el("small", null, left ? `${SUBTITLES[k]} · faltan ${left}` : `${SUBTITLES[k]} · ¡completo!`));
     ht.append(el("h2", null, cat));
     head.append(icon, ht);
@@ -296,22 +336,37 @@ function render() {
       if (it.store) tags.append(el("span", "tag", it.store));
       if (it.price) tags.append(el("span", "tag price", it.price));
       if (tags.childNodes.length) card.append(tags);
-      if (!/^https:\/\//i.test(it.url)) card.append(el("span", "anywhere", "Cualquier marca vale: siempre hace falta"));
-      const actions = el("div", "actions");
-      const pick = el("a", "pick");
-      pick.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.4-3.9c-.3-.5-1.1-1.6-1.1-3s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.4 2.5 1.5.3.2.5.1.6 0l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.4z"/></svg>';
-      pick.append(document.createTextNode("Me lo pido"));
-      pick.href = "https://wa.me/?text=" + encodeURIComponent(`¡Hola! Me pido «${it.name}» de la lista del bebé 🎁`);
-      pick.target = "_blank"; pick.rel = "noopener";
-      pick.setAttribute("aria-label", "Pedirme " + it.name + " y avisar por WhatsApp");
-      actions.append(pick);
-      if (/^https:\/\//i.test(it.url)) {
-        const a = el("a", "go", "Ver producto →");
-        a.href = it.url; a.target = "_blank"; a.rel = "noopener";
-        a.setAttribute("aria-label", "Ver " + it.name + (it.store ? " en " + it.store : ""));
-        actions.append(a);
+      const who = reservas[it.id];
+      if (it.open) {
+        card.append(el("span", "anywhere", "Cualquier marca vale: siempre hace falta, no hace falta reservar"));
+      } else if (who) {
+        card.classList.add("reserved");
+        const lk = el("div", "locked");
+        lk.innerHTML = LOCK;
+        const t = el("span", null, mine.includes(it.id) ? "Lo regalas tú" : "Reservado por " + who);
+        t.append(el("small", null, "Ya no se puede elegir"));
+        lk.append(t);
+        card.append(lk);
+      } else if (openForm === it.id) {
+        card.append(reserveForm(it));
       }
-      card.append(actions);
+      if (!who && openForm !== it.id) {
+        const actions = el("div", "actions");
+        if (!it.open && RESERVAS_URL && reservasOk) {
+          const pick = el("button", "pick", "Lo regalo yo");
+          pick.type = "button";
+          pick.setAttribute("aria-label", "Reservar " + it.name);
+          pick.onclick = () => { openForm = it.id; formError = ""; render(); };
+          actions.append(pick);
+        }
+        if (/^https:\/\//i.test(it.url)) {
+          const a = el("a", "go", "Ver producto →");
+          a.href = it.url; a.target = "_blank"; a.rel = "noopener";
+          a.setAttribute("aria-label", "Ver " + it.name + (it.store ? " en " + it.store : ""));
+          actions.append(a);
+        }
+        if (actions.childNodes.length) card.append(actions);
+      }
       grid.append(card);
       shown++;
     }
@@ -320,12 +375,51 @@ function render() {
   }
   if (!shown) list.append(el("p", "msg", "¡Ya lo tienen todo! Gracias a todos."));
 
-  const done = ITEMS.filter(i => i.done).length, total = ITEMS.length;
+  const pool = ITEMS.filter(i => !i.open);
+  const done = pool.filter(i => i.done || reservas[i.id]).length, total = pool.length;
   const pct = total ? Math.round(done / total * 100) : 0;
   const ring = document.getElementById("ring");
   ring.style.setProperty("--p", pct); ring.dataset.label = pct + "%";
-  document.getElementById("sum-title").textContent = total - done ? `Quedan ${total - done} cosas por regalar` : "¡Ya está todo cogido!";
-  document.getElementById("sum-sub").textContent = done ? `${done} de ${total} ya tienen dueño. Gracias.` : "Todavía no se ha pedido nada: ¡estrénala tú!";
+  document.getElementById("sum-title").textContent = total - done ? `Quedan ${total - done} cosas por regalar` : "¡Ya está todo reservado!";
+  document.getElementById("sum-sub").textContent = done ? `${done} de ${total} ya están reservadas. Gracias.` : "Todavía no se ha reservado nada: ¡estrénala tú!";
+  document.getElementById("notice").textContent = !RESERVAS_URL ? "" :
+    reservasOk ? "" : "Ahora mismo no se pueden cargar las reservas. Recarga la página en un momento.";
+}
+
+function reserveForm(it) {
+  const f = el("form", "reserve");
+  const inId = "nombre-" + it.id;
+  const lab = el("label", null, "¿Cómo te llamas?"); lab.htmlFor = inId;
+  const inp = el("input"); inp.id = inId; inp.maxLength = 40; inp.required = true; inp.autocomplete = "name";
+  inp.placeholder = "Tu nombre"; inp.value = savedName();
+  const row = el("div", "row");
+  const ok = el("button", "ok", "Reservar"); ok.type = "submit";
+  const cancel = el("button", "cancel", "Cancelar"); cancel.type = "button";
+  cancel.onclick = () => { openForm = null; render(); };
+  row.append(ok, cancel);
+  f.append(lab, inp, row);
+  if (formError) f.append(el("p", "err", formError));
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const nombre = inp.value.trim();
+    if (!nombre) { inp.focus(); return; }
+    ok.disabled = true; ok.textContent = "Reservando…";
+    try { localStorage.setItem("lista-bebe-nombre", nombre); } catch (e) {}
+    try {
+      const res = await fetch(RESERVAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ id: it.id, nombre, articulo: it.name }) });
+      const data = await res.json();
+      if (data.reservas) reservas = data.reservas;
+      if (data.ok) { mine.push(it.id); saveMine(); openForm = null; formError = ""; }
+      else if (data.error === "ocupado") { openForm = null; }
+      else formError = "No se ha podido reservar. Inténtalo otra vez.";
+    } catch (e) {
+      formError = "No se ha podido reservar. Revisa la conexión e inténtalo otra vez.";
+    }
+    render();
+  };
+  setTimeout(() => inp.focus(), 0);
+  return f;
 }
 
 async function load() {
