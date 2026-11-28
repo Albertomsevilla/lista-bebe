@@ -93,8 +93,12 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2.6rem, 10v
 @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
 .stars span { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: var(--star); opacity: .8; animation: twinkle 3s ease-in-out infinite; }
 @keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: .95; } }
-.hills { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: 70px; display: block; }
-.hills path { fill: var(--bg); }
+/* Borde ondulado de la cabecera: se recorta con una máscara para que debajo se vea el mismo fondo de la página */
+.hero {
+  --wave: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 70' preserveAspectRatio='none'><path d='M0 0 H1440 V30 C1200 64 1000 8 720 38 C420 70 240 0 0 40 Z'/></svg>");
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 69px) no-repeat, var(--wave) bottom / 100% 70px no-repeat;
+          mask: linear-gradient(#000 0 0) top / 100% calc(100% - 69px) no-repeat, var(--wave) bottom / 100% 70px no-repeat;
+}
 
 /* ---------- Resumen ---------- */
 .summary {
@@ -236,9 +240,6 @@ footer svg { width: 22px; height: 22px; color: var(--care); vertical-align: -5px
       </g>
     </svg>
   </div>
-  <svg class="hills" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 40 C 240 0 420 70 720 38 C 1000 8 1200 64 1440 30 L1440 70 L0 70 Z"/>
-  </svg>
 </header>
 
 <div class="gutter">
