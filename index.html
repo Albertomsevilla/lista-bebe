@@ -6,6 +6,11 @@
 <title>Lista del bebé</title>
 <meta name="description" content="Lo que les hace falta para el bebé, ordenado por categorías.">
 <meta name="theme-color" content="#24345e">
+<link rel="icon" href="iconos/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="iconos/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Lista bebé">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://albertomsevilla.github.io/lista-bebe/">
@@ -179,6 +184,23 @@ main { padding-block: 36px 24px; }
 .locked svg { width: 18px; height: 18px; flex: none; color: var(--tone); }
 .locked span { min-width: 0; overflow-wrap: anywhere; }
 .locked small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
+/* Celebración al reservar */
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.confetti span { position: absolute; top: -24px; left: var(--x); font-size: var(--s); color: var(--c); line-height: 1;
+  animation: caer var(--d) cubic-bezier(.25,.6,.4,1) var(--w) forwards; opacity: 0; }
+@keyframes caer {
+  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translate(var(--dx), 105vh) rotate(var(--r)); opacity: .9; }
+}
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 60;
+  transform: translate(-50%, 20px); opacity: 0; transition: opacity .3s, transform .3s;
+  width: max-content; max-width: calc(100vw - 32px); background: var(--night); color: #fff; border-radius: 16px;
+  padding: 14px 20px; box-shadow: 0 12px 30px rgba(20, 28, 54, .35); text-align: center; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast strong { font-family: var(--display); font-weight: 600; font-size: 1.15rem; display: block; color: var(--star); }
+.toast span { font-size: .92rem; color: #d9e0f5; }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .toast { transition: none; } }
 .notice { margin: 16px 0 0; font-size: .9rem; color: var(--muted); text-align: center; }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 28px; }
 .how div { display: flex; gap: 12px; align-items: flex-start; }
@@ -320,6 +342,33 @@ function savedName() { try { return localStorage.getItem("lista-bebe-nombre") ||
 // Reservas hechas desde este dispositivo: { idArticulo: { token, nombre } }. El token permite deshacerlas.
 let mine = {}; try { mine = JSON.parse(localStorage.getItem("lista-bebe-reservas") || "{}") || {}; } catch (e) {}
 function saveMine() { try { localStorage.setItem("lista-bebe-reservas", JSON.stringify(mine)); } catch (e) {} }
+
+// Lluvia de estrellitas, corazones y lunas + mensaje de gracias
+function celebrar(nombre, articulo) {
+  const formas = ["★", "♥", "☾", "★", "✦"];
+  const colores = ["#ffe9a8", "#f4c6d3", "#bfe6dc", "#8fa8e0", "#ec9bb2", "#f0bf6c"];
+  const box = el("div", "confetti"); box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 46; i++) {
+    const s = el("span", null, formas[i % formas.length]);
+    s.style.setProperty("--x", (Math.random() * 100) + "vw");
+    s.style.setProperty("--dx", ((Math.random() - .5) * 160) + "px");
+    s.style.setProperty("--r", ((Math.random() - .5) * 720) + "deg");
+    s.style.setProperty("--s", (14 + Math.random() * 18) + "px");
+    s.style.setProperty("--c", colores[i % colores.length]);
+    s.style.setProperty("--d", (2.2 + Math.random() * 1.6) + "s");
+    s.style.setProperty("--w", (Math.random() * .6) + "s");
+    box.append(s);
+  }
+  document.body.append(box);
+  setTimeout(() => box.remove(), 4800);
+
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const t = el("div", "toast"); t.setAttribute("role", "status");
+  t.append(el("strong", null, `¡Gracias, ${nombre}!`), el("span", null, `«${articulo}» queda reservado a tu nombre.`));
+  document.body.append(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("show")));
+  setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); }, 4500);
+}
 
 async function cancelar(it, btn) {
   if (!btn.classList.contains("confirm")) {
@@ -481,7 +530,7 @@ function reserveForm(it) {
         body: JSON.stringify({ id: it.id, nombre, articulo: it.name }) });
       const data = await res.json();
       if (data.reservas) reservas = data.reservas;
-      if (data.ok) { if (data.token) { mine[it.id] = { token: data.token, nombre: data.reservas[it.id] }; saveMine(); } openForm = null; formError = ""; }
+      if (data.ok) { if (data.token) { mine[it.id] = { token: data.token, nombre: data.reservas[it.id] }; saveMine(); } openForm = null; formError = ""; celebrar(nombre, it.name); }
       else if (data.error === "ocupado") { openForm = null; }
       else formError = "No se ha podido reservar. Inténtalo otra vez.";
     } catch (e) {

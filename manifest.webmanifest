@@ -1,0 +1,16 @@
+{
+  "name": "Lista del bebé",
+  "short_name": "Lista bebé",
+  "description": "Elige un regalo y resérvalo con tu nombre para que nadie lo repita.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#24345e",
+  "theme_color": "#24345e",
+  "lang": "es",
+  "icons": [
+    { "src": "iconos/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

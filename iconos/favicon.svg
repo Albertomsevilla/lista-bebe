@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <mask id="luna"><rect width="64" height="64" fill="#fff"/><circle cx="42.5" cy="24.8" r="20.5" fill="#000"/></mask>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#24345e"/>
+  <circle cx="30" cy="33.3" r="20.5" fill="#ffe9a8" mask="url(#luna)"/>
+  <polygon fill="#f4c6d3" points="46,10.4 47.3,14.1 51.2,14.1 48.1,16.5 49.2,20.2 46,17.9 42.8,20.2 43.9,16.5 40.8,14.1 44.7,14.1"/>
+  <polygon fill="#bfe6dc" points="42.9,37.1 43.6,39.3 46,39.3 44.1,40.7 44.8,43 42.9,41.6 41,43 41.7,40.7 39.8,39.3 42.2,39.3"/>
+</svg>
