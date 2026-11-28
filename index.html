@@ -351,6 +351,15 @@ function setReservas(x) {
 }
 const juntar = l => l.length < 2 ? (l[0] || "") : l.slice(0, -1).join(", ") + " y " + l[l.length - 1];
 
+// Código anónimo de este móvil/navegador (sale en el Historial de la hoja para detectar a quien reserva con varios nombres)
+let DISPOSITIVO = "";
+try { DISPOSITIVO = localStorage.getItem("lista-bebe-dispositivo") || ""; } catch (e) {}
+if (!/^m-[0-9a-f]{6}$/.test(DISPOSITIVO)) {
+  const b = new Uint8Array(3); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_, i) => b[i] = Math.random() * 256);
+  DISPOSITIVO = "m-" + [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  try { localStorage.setItem("lista-bebe-dispositivo", DISPOSITIVO); } catch (e) {}
+}
+
 // Reservas hechas desde este dispositivo: { idArticulo: { token, nombre } }. El token permite deshacerlas.
 let mine = {}; try { mine = JSON.parse(localStorage.getItem("lista-bebe-reservas") || "{}") || {}; } catch (e) {}
 function saveMine() { try { localStorage.setItem("lista-bebe-reservas", JSON.stringify(mine)); } catch (e) {} }
@@ -392,7 +401,7 @@ async function cancelar(it, btn) {
   let msg = "";
   try {
     const res = await fetch(RESERVAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ accion: "cancelar", id: it.id, token: mine[it.id].token }) });
+      body: JSON.stringify({ accion: "cancelar", id: it.id, token: mine[it.id].token, articulo: it.name, dispositivo: DISPOSITIVO }) });
     const data = await res.json();
     if (data.reservas) setReservas(data.reservas);
     if (data.ok || data.error === "no-es-tuya") { delete mine[it.id]; saveMine(); }
@@ -542,7 +551,7 @@ function reserveForm(it) {
     try { localStorage.setItem("lista-bebe-nombre", nombre); } catch (e) {}
     try {
       const res = await fetch(RESERVAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ accion: "reservar", id: it.id, nombre, articulo: it.name }) });
+        body: JSON.stringify({ accion: "reservar", id: it.id, nombre, articulo: it.name, dispositivo: DISPOSITIVO }) });
       const data = await res.json();
       if (data.reservas) setReservas(data.reservas);
       if (data.ok) {
