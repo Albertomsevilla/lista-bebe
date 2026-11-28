@@ -200,7 +200,15 @@ main { padding-block: 36px 24px; }
   padding: 14px 20px; box-shadow: 0 12px 30px rgba(20, 28, 54, .35); text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast strong { font-family: var(--display); font-weight: 600; font-size: 1.15rem; display: block; color: var(--star); }
-.toast span { font-size: .92rem; color: #d9e0f5; }
+.toast span { font-size: .92rem; color: #d9e0f5; display: block; }
+.toast .wa { margin-top: 10px; }
+.toast .cerrar { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: #d9e0f5; font-size: 1.3rem; line-height: 1; cursor: pointer; padding: 4px; }
+/* Botón de WhatsApp (verde oscuro para que el texto blanco se lea bien) */
+a.wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-weight: 800; font-size: .9rem;
+  padding: 10px 14px; border-radius: 12px; background: #1a7f4b; color: #fff; }
+a.wa:hover { background: #156b3f; }
+a.wa:focus-visible { outline: 3px solid #7fcbbb; outline-offset: 2px; }
+a.wa svg { width: 18px; height: 18px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .toast { transition: none; } }
 .notice { margin: 16px 0 0; font-size: .9rem; color: var(--muted); text-align: center; }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin-top: 28px; }
@@ -365,6 +373,19 @@ let mine = {}; try { mine = JSON.parse(localStorage.getItem("lista-bebe-reservas
 function saveMine() { try { localStorage.setItem("lista-bebe-reservas", JSON.stringify(mine)); } catch (e) {} }
 
 // Lluvia de estrellitas, corazones y lunas + mensaje de gracias
+// Enlace de WhatsApp con el mensaje ya escrito. Sin número: cada uno elige el chat del padre, la madre o el grupo.
+const WA_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.4-3.9c-.3-.5-1.1-1.6-1.1-3s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.4 2.5 1.5.3.2.5.1.6 0l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.8-.1 1.4z"/></svg>';
+function botonWhatsApp(articulo, nombre) {
+  const varios = / y |,/.test(nombre);
+  const texto = `¡Hola! 🎁 ${varios ? "Hemos" : "He"} reservado «${articulo}» de la lista de Liam.\nA nombre de: ${nombre}\n\nhttps://albertomsevilla.github.io/lista-bebe/`;
+  const a = el("a", "wa");
+  a.innerHTML = WA_ICON;
+  a.append(document.createTextNode("Avisar a los papás por WhatsApp"));
+  a.href = "https://wa.me/?text=" + encodeURIComponent(texto);
+  a.target = "_blank"; a.rel = "noopener";
+  return a;
+}
+
 function celebrar(nombre, articulo) {
   const formas = ["★", "♥", "☾", "★", "✦"];
   const colores = ["#ffe9a8", "#f4c6d3", "#bfe6dc", "#8fa8e0", "#ec9bb2", "#f0bf6c"];
@@ -388,7 +409,12 @@ function celebrar(nombre, articulo) {
   t.append(el("strong", null, `¡Gracias, ${nombre}!`), el("span", null, `«${articulo}» queda reservado a vuestro nombre.`.replace("vuestro", / y |,/.test(nombre) ? "vuestro" : "tu")));
   document.body.append(t);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("show")));
-  setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); }, 4500);
+  t.append(botonWhatsApp(articulo, nombre));
+  const x = el("button", "cerrar", "×"); x.type = "button"; x.setAttribute("aria-label", "Cerrar mensaje");
+  const cerrar = () => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); };
+  x.onclick = cerrar;
+  t.append(x);
+  setTimeout(cerrar, 15000);
 }
 
 async function cancelar(it, btn) {
@@ -483,6 +509,7 @@ function render() {
         lk.append(t);
         card.append(lk);
         if (isMine) {
+          card.append(botonWhatsApp(it.name, quien));
           const u = el("button", "undo", "Ya no lo regalo");
           u.type = "button";
           u.setAttribute("aria-label", "Quitar mi reserva de " + it.name);
