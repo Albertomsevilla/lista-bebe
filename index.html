@@ -6,6 +6,16 @@
 <title>Lista del bebé</title>
 <meta name="description" content="Lo que les hace falta para el bebé, ordenado por categorías.">
 <meta name="theme-color" content="#24345e">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://albertomsevilla.github.io/lista-bebe/">
+<meta property="og:title" content="Lista del bebé">
+<meta property="og:description" content="Elige un regalo y resérvalo con tu nombre para que nadie lo repita.">
+<meta property="og:image" content="https://albertomsevilla.github.io/lista-bebe/portada.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lista del bebé: cielo nocturno con un móvil de cuna">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
@@ -110,6 +120,15 @@ main { padding-block: 36px 24px; }
 }
 .card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(36, 52, 94, .10); }
 .card .name { font-weight: 800; font-size: 1.05rem; line-height: 1.3; }
+.photo { margin: -18px -18px 0; aspect-ratio: 4 / 3; max-width: calc(100% + 36px); background: #fff; border-radius: 13px 13px 0 0;
+  overflow: hidden; display: grid; place-items: center; border-bottom: 1px solid var(--line); }
+.photo img { width: 100%; height: 100%; object-fit: contain; padding: 14px; display: block; }
+.photo.ph { background: var(--soft); color: var(--tone); }
+.photo.ph svg { width: 64px; height: 64px; opacity: .8; }
+.card.reserved .photo img { filter: grayscale(1); opacity: .55; }
+.undo { font: inherit; font-size: .85rem; font-weight: 700; align-self: flex-start; padding: 6px 12px; border-radius: 99px;
+  border: 1.5px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.undo.confirm { border-color: #c2416a; color: #c2416a; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .tag { font-size: .8rem; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--soft); color: var(--ink); }
 .tag.price { font-variant-numeric: tabular-nums; background: transparent; border: 1.5px solid var(--line); }
@@ -285,16 +304,40 @@ let ITEMS = [], reservas = {}, reservasOk = false, openForm = null, formError = 
 const LOCK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 function savedName() { try { return localStorage.getItem("lista-bebe-nombre") || ""; } catch (e) { return ""; } }
-let mine = []; try { mine = JSON.parse(localStorage.getItem("lista-bebe-mias") || "[]"); } catch (e) {}
-function saveMine() { try { localStorage.setItem("lista-bebe-mias", JSON.stringify(mine)); } catch (e) {} }
+// Reservas hechas desde este dispositivo: { idArticulo: { token, nombre } }. El token permite deshacerlas.
+let mine = {}; try { mine = JSON.parse(localStorage.getItem("lista-bebe-reservas") || "{}") || {}; } catch (e) {}
+function saveMine() { try { localStorage.setItem("lista-bebe-reservas", JSON.stringify(mine)); } catch (e) {} }
+
+async function cancelar(it, btn) {
+  if (!btn.classList.contains("confirm")) {
+    btn.classList.add("confirm"); btn.textContent = "¿Seguro? Pulsa otra vez para quitarla";
+    setTimeout(() => { if (btn.isConnected) { btn.classList.remove("confirm"); btn.textContent = "Ya no lo regalo"; } }, 5000);
+    return;
+  }
+  btn.disabled = true; btn.textContent = "Quitando…";
+  let msg = "";
+  try {
+    const res = await fetch(RESERVAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ accion: "cancelar", id: it.id, token: mine[it.id].token }) });
+    const data = await res.json();
+    if (data.reservas) reservas = data.reservas;
+    if (data.ok || data.error === "no-es-tuya") { delete mine[it.id]; saveMine(); }
+    else msg = "No se ha podido quitar la reserva. Inténtalo otra vez.";
+  } catch (e) {
+    msg = "No se ha podido quitar la reserva. Revisa la conexión.";
+  }
+  render();
+  if (msg) document.getElementById("notice").textContent = msg;
+}
 
 function toItems(rows) {
   const head = rows[0].map(norm);
   const col = name => head.indexOf(norm(name));
-  const c = { cat: col("Categoría"), name: col("Artículo"), store: col("Tienda"), price: col("Precio"), url: col("Enlace"), done: col("Conseguido") };
+  const c = { cat: col("Categoría"), name: col("Artículo"), store: col("Tienda"), price: col("Precio"), url: col("Enlace"), done: col("Conseguido"), img: col("Imagen") };
   return rows.slice(1).map(r => ({
     cat: (r[c.cat] || "Otros").trim(), name: (r[c.name] || "").trim(), store: (r[c.store] || "").trim(),
     price: (r[c.price] || "").trim(), url: (r[c.url] || "").trim(), done: isYes(r[c.done]),
+    img: c.img >= 0 ? (r[c.img] || "").trim() : "",
   })).filter(i => i.name).map(i => ({ ...i, id: slug(i.name), open: /pa[ñn]al/.test(norm(i.name)) }));
 }
 
@@ -331,6 +374,14 @@ function render() {
     const grid = el("div", "grid");
     for (const it of visible) {
       const card = el("article", "card" + (it.done ? " done" : ""));
+      const photo = el("div", "photo");
+      if (/^img\/[\w-]+\.(jpe?g|png|webp)$/i.test(it.img)) {
+        const im = el("img"); im.src = it.img; im.alt = ""; im.loading = "lazy"; im.decoding = "async";
+        im.width = 600; im.height = 600;
+        im.onerror = () => { photo.classList.add("ph"); photo.innerHTML = ICONS[k]; };
+        photo.append(im);
+      } else { photo.classList.add("ph"); photo.innerHTML = ICONS[k]; photo.setAttribute("aria-hidden", "true"); }
+      card.append(photo);
       card.append(el("div", "name", it.name));
       const tags = el("div", "tags");
       if (it.store) tags.append(el("span", "tag", it.store));
@@ -342,10 +393,18 @@ function render() {
         card.classList.add("reserved");
         const lk = el("div", "locked");
         lk.innerHTML = LOCK;
-        const t = el("span", null, mine.includes(it.id) ? "Lo regalas tú" : "Reservado por " + who);
-        t.append(el("small", null, "Ya no se puede elegir"));
+        const isMine = mine[it.id] && mine[it.id].nombre === who;
+        const t = el("span", null, isMine ? "Lo regalas tú" : "Reservado por " + who);
+        t.append(el("small", null, isMine ? "Nadie más puede elegirlo" : "Ya no se puede elegir"));
         lk.append(t);
         card.append(lk);
+        if (isMine) {
+          const u = el("button", "undo", "Ya no lo regalo");
+          u.type = "button";
+          u.setAttribute("aria-label", "Quitar mi reserva de " + it.name);
+          u.onclick = () => cancelar(it, u);
+          card.append(u);
+        }
       } else if (openForm === it.id) {
         card.append(reserveForm(it));
       }
@@ -409,7 +468,7 @@ function reserveForm(it) {
         body: JSON.stringify({ id: it.id, nombre, articulo: it.name }) });
       const data = await res.json();
       if (data.reservas) reservas = data.reservas;
-      if (data.ok) { mine.push(it.id); saveMine(); openForm = null; formError = ""; }
+      if (data.ok) { if (data.token) { mine[it.id] = { token: data.token, nombre: data.reservas[it.id] }; saveMine(); } openForm = null; formError = ""; }
       else if (data.error === "ocupado") { openForm = null; }
       else formError = "No se ha podido reservar. Inténtalo otra vez.";
     } catch (e) {
