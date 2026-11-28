@@ -67,7 +67,9 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background-color: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5;
-  background-image: var(--blobs), var(--pattern); background-attachment: fixed, scroll; background-size: auto, 220px 220px; }
+  background-image: var(--blobs), var(--pattern);
+  background-attachment: fixed, fixed, fixed, scroll; background-size: 100% 100%, 100% 100%, 100% 100%, 220px 220px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat; }
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .inner { max-width: 860px; margin: 0 auto; }
 
