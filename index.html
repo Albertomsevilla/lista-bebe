@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lista del bebé</title>
+<meta name="description" content="Lo que les hace falta para el bebé, ordenado por categorías.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+/* =====================================================================
+   CONFIGURACIÓN: pega aquí el enlace CSV de la hoja de Google
+   (Archivo → Compartir → Publicar en la web → CSV). Si lo dejas vacío,
+   la página usa el archivo lista-bebe.csv que va al lado.
+   ===================================================================== */
+</style>
+<script>
+  const SHEET_CSV_URL = "";
+</script>
+<style>
+:root {
+  --bg: #f2f5f7; --surface: #ffffff; --ink: #1f2b38; --muted: #5d6b79; --line: #dde4ea;
+  --accent: #3b7f8c; --done: #6a8f4e; --done-soft: #ebf2e4;
+  --display: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141b22; --surface: #1c252e; --ink: #e6edf3; --muted: #9aa8b5; --line: #2c3742;
+          --accent: #7cc0cc; --done: #a2c784; --done-soft: #24301d; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: max(32px, env(safe-area-inset-top, 0px)) max(56px, env(safe-area-inset-bottom, 0px));
+}
+.wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+header { display: flex; flex-direction: column; gap: 8px; }
+h1 { font-family: var(--display); font-size: clamp(2rem, 7vw, 2.75rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); margin: 0; max-width: 60ch; }
+.progress { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; max-width: 260px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--done); transition: width .4s; }
+#list { display: flex; flex-direction: column; gap: 28px; }
+section { display: flex; flex-direction: column; gap: 10px; }
+h2 { font-family: var(--display); font-size: 1.35rem; margin: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+h2 small { font-family: var(--body); font-size: 0.78rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+li { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 14px 16px; flex-wrap: wrap; }
+li + li { border-top: 1px solid var(--line); }
+.info { min-width: 0; flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; }
+.name { font-weight: 700; }
+.meta { font-size: 0.88rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.price { font-variant-numeric: tabular-nums; }
+.btn { display: inline-block; font-size: 0.88rem; font-weight: 700; border-radius: 99px; padding: 7px 14px;
+       border: 1.5px solid var(--accent); color: var(--accent); text-decoration: none; white-space: nowrap; }
+.btn:hover { background: var(--accent); color: var(--surface); }
+.btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pill { font-size: 0.85rem; font-weight: 700; color: var(--done); background: var(--done-soft); border-radius: 99px; padding: 6px 12px; white-space: nowrap; }
+li.done .name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--done); }
+.msg { color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 0; }
+footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lista del bebé</h1>
+    <p class="lede">Lo que les hace falta, ordenado por para qué sirve. Lo que aparece tachado ya lo tienen. Antes de comprar, echa un vistazo para no repetir.</p>
+    <div class="progress"><div class="bar"><span id="bar"></span></div><span id="count">Cargando…</span></div>
+  </header>
+  <main id="list"><p class="msg">Cargando la lista…</p></main>
+  <footer>La lista la actualizan los papás. Los precios son orientativos y pueden cambiar en la tienda.</footer>
+</div>
+
+<script>
+function parseCSV(text) {
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else q = false; }
+      else field += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(field); field = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); rows.push(row); row = []; field = "";
+    } else field += ch;
+  }
+  if (field || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ""));
+}
+
+const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+const isYes = v => ["true", "verdadero", "si", "x", "1", "ya", "conseguido"].includes(norm(v || ""));
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render(rows) {
+  const head = rows[0].map(norm);
+  const col = name => head.indexOf(norm(name));
+  const c = { cat: col("Categoría"), name: col("Artículo"), store: col("Tienda"), price: col("Precio"), url: col("Enlace"), done: col("Conseguido") };
+  const items = rows.slice(1).map(r => ({
+    cat: (r[c.cat] || "Otros").trim(), name: (r[c.name] || "").trim(), store: (r[c.store] || "").trim(),
+    price: (r[c.price] || "").trim(), url: (r[c.url] || "").trim(), done: isYes(r[c.done]),
+  })).filter(i => i.name);
+
+  const groups = new Map();
+  for (const it of items) { if (!groups.has(it.cat)) groups.set(it.cat, []); groups.get(it.cat).push(it); }
+
+  const list = document.getElementById("list");
+  list.replaceChildren();
+  for (const [cat, its] of groups) {
+    const sec = el("section");
+    const h = el("h2", null, cat);
+    const left = its.filter(i => !i.done).length;
+    h.append(el("small", null, left ? `faltan ${left}` : "completo"));
+    sec.append(h);
+    const ul = el("ul");
+    for (const it of its) {
+      const li = el("li");
+      if (it.done) li.classList.add("done");
+      const info = el("div", "info");
+      info.append(el("span", "name", it.name));
+      const meta = el("div", "meta");
+      if (it.store) meta.append(el("span", null, it.store));
+      if (it.price) meta.append(el("span", "price", it.price));
+      if (meta.childNodes.length) info.append(meta);
+      li.append(info);
+      if (it.done) li.append(el("span", "pill", "✓ Ya lo tienen"));
+      else if (/^https:\/\//i.test(it.url)) {
+        const a = el("a", "btn", "Ver producto ↗");
+        a.href = it.url; a.target = "_blank"; a.rel = "noopener";
+        li.append(a);
+      }
+      ul.append(li);
+    }
+    sec.append(ul);
+    list.append(sec);
+  }
+  const done = items.filter(i => i.done).length;
+  document.getElementById("count").textContent = `${done} de ${items.length} conseguidos`;
+  document.getElementById("bar").style.width = (items.length ? done / items.length * 100 : 0) + "%";
+}
+
+async function load() {
+  const sources = [SHEET_CSV_URL && SHEET_CSV_URL + (SHEET_CSV_URL.includes("?") ? "&" : "?") + "t=" + Date.now(), "lista-bebe.csv"].filter(Boolean);
+  for (const src of sources) {
+    try {
+      const res = await fetch(src, { cache: "no-store" });
+      if (!res.ok) continue;
+      const rows = parseCSV(await res.text());
+      if (rows.length > 1) { render(rows); return; }
+    } catch (e) {}
+  }
+  document.getElementById("list").replaceChildren(el("p", "msg", "No se ha podido cargar la lista. Recarga la página en un momento."));
+  document.getElementById("count").textContent = "";
+}
+load();
+</script>
+</body>
+</html>
