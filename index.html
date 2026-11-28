@@ -503,6 +503,12 @@ function render() {
             j.onclick = () => { openForm = "unirse:" + it.id; formError = ""; render(); };
             acts.append(j);
           }
+          if (r.compartido && /^https:\/\//i.test(it.url)) {
+            const a = el("a", "go", "Ver producto →");
+            a.href = it.url; a.target = "_blank"; a.rel = "noopener";
+            a.setAttribute("aria-label", "Ver " + it.name + (it.store ? " en " + it.store : ""));
+            acts.append(a);
+          }
           if (acts.childNodes.length) card.append(acts);
           if (isMine) {
             const u = el("button", "undo", r.compartido && r.nombres.length > 1 ? "Ya no participo" : "Ya no lo regalo");
