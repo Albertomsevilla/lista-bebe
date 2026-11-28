@@ -1,6 +1,6 @@
 {
-  "name": "Lista del bebé",
-  "short_name": "Lista bebé",
+  "name": "La lista de Liam",
+  "short_name": "Lista de Liam",
   "description": "Elige un regalo y resérvalo con tu nombre para que nadie lo repita.",
   "start_url": "./",
   "scope": "./",
