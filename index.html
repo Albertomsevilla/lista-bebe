@@ -45,6 +45,11 @@
   --done: #5fa77f;    --done-soft: #e3f3ea;
   --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
   --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  /* Fondo: estampado suave (estrellas, lunas, nubes, corazones) + manchas de color difuminadas */
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><g fill-opacity='.32'><polygon transform='translate(30 38)' fill='%23ec9bb2' points='0,-7 2,-2.2 7,-2.2 3,1 4.5,6.5 0,3.3 -4.5,6.5 -3,1 -7,-2.2 -2,-2.2'/><path transform='translate(150 40) rotate(-20)' fill='%23f0bf6c' d='M0,-8 a8,8 0 1,0 6,13 a6.5,6.5 0 1,1 -6,-13z'/><path transform='translate(120 160)' fill='%238fa8e0' d='M-10,4 a5,5 0 0,1 2,-9 a7,7 0 0,1 13,1 a5,5 0 0,1 5,8 z'/><path transform='translate(40 165) rotate(-12)' fill='%23ec9bb2' d='M0,5 C-7,0 -7,-6 -3.5,-6 C-1.5,-6 0,-4 0,-3 C0,-4 1.5,-6 3.5,-6 C7,-6 7,0 0,5z'/><polygon transform='translate(190 115) scale(.7)' fill='%237fcbbb' points='0,-7 2,-2.2 7,-2.2 3,1 4.5,6.5 0,3.3 -4.5,6.5 -3,1 -7,-2.2 -2,-2.2'/><circle cx='88' cy='92' r='2.2' fill='%238fa8e0'/><circle cx='205' cy='200' r='1.8' fill='%23f0bf6c'/><circle cx='72' cy='212' r='1.8' fill='%237fcbbb'/><circle cx='182' cy='14' r='1.6' fill='%23ec9bb2'/></g></svg>");
+  --blobs: radial-gradient(circle at 6% 28%, rgba(236, 155, 178, .20), transparent 30%),
+           radial-gradient(circle at 94% 52%, rgba(127, 203, 187, .20), transparent 30%),
+           radial-gradient(circle at 18% 88%, rgba(240, 191, 108, .18), transparent 28%);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -52,12 +57,17 @@
     --night: #121a33; --night-2: #23305a;
     --bg: #161c2e; --surface: #1f2740; --ink: #e8ecf7; --muted: #a3acc6; --line: #2e3858;
     --sleep-soft: #27325a; --care-soft: #3f2a3a; --bath-soft: #213d3d; --car-soft: #3d3423; --done-soft: #1f3a2d;
+    --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><g fill-opacity='.16'><polygon transform='translate(30 38)' fill='%23ec9bb2' points='0,-7 2,-2.2 7,-2.2 3,1 4.5,6.5 0,3.3 -4.5,6.5 -3,1 -7,-2.2 -2,-2.2'/><path transform='translate(150 40) rotate(-20)' fill='%23ffe9a8' d='M0,-8 a8,8 0 1,0 6,13 a6.5,6.5 0 1,1 -6,-13z'/><path transform='translate(120 160)' fill='%238fa8e0' d='M-10,4 a5,5 0 0,1 2,-9 a7,7 0 0,1 13,1 a5,5 0 0,1 5,8 z'/><path transform='translate(40 165) rotate(-12)' fill='%23ec9bb2' d='M0,5 C-7,0 -7,-6 -3.5,-6 C-1.5,-6 0,-4 0,-3 C0,-4 1.5,-6 3.5,-6 C7,-6 7,0 0,5z'/><polygon transform='translate(190 115) scale(.7)' fill='%237fcbbb' points='0,-7 2,-2.2 7,-2.2 3,1 4.5,6.5 0,3.3 -4.5,6.5 -3,1 -7,-2.2 -2,-2.2'/><circle cx='88' cy='92' r='2.2' fill='%23ffe9a8'/><circle cx='205' cy='200' r='1.8' fill='%23ffe9a8'/><circle cx='72' cy='212' r='1.8' fill='%237fcbbb'/><circle cx='182' cy='14' r='1.6' fill='%23ec9bb2'/></g></svg>");
+    --blobs: radial-gradient(circle at 6% 28%, rgba(236, 155, 178, .08), transparent 30%),
+             radial-gradient(circle at 94% 52%, rgba(127, 203, 187, .08), transparent 30%),
+             radial-gradient(circle at 18% 88%, rgba(240, 191, 108, .07), transparent 28%);
     color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+body { margin: 0; background-color: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5;
+  background-image: var(--blobs), var(--pattern); background-attachment: fixed, scroll; background-size: auto, 220px 220px; }
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .inner { max-width: 860px; margin: 0 auto; }
 
