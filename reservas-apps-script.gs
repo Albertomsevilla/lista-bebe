@@ -1,12 +1,13 @@
 /**
- * Reservas de la lista del bebé (versión con regalos compartidos).
+ * Reservas de la lista del bebé.
  *
- * Cada fila de la pestaña «Reservas» es UNA persona en UN artículo:
- *   A id · B Artículo · C Nombre · D Fecha · E Clave para deshacer (no tocar) · F Compartido · G Tipo
- * - La primera persona que reserva un artículo crea la reserva (Tipo «reserva»).
- *   Si marca «Compartido = sí», otras personas pueden unirse (Tipo «se une»).
- * - Para liberar a alguien a mano, borra su fila. Si se borran todas las filas de un artículo, queda libre.
- * - Cada persona recibe una clave (columna E) que guarda su móvil; con ella puede quitarse.
+ * Cada fila de la pestaña «Reservas» es UNA reserva de UN artículo:
+ *   A id · B Artículo · C Nombre(s) · D Fecha · E Clave para deshacer (no tocar) · F Compartido · G Tipo
+ * - Solo puede reservar la primera persona; el artículo queda bloqueado.
+ *   Si es un regalo entre varios, se ponen todos los nombres en C («Ana y Pedro»).
+ *   (Las columnas F y G quedan de una versión anterior con «unirse», ya desactivada.)
+ * - Para liberar una reserva a mano, borra su fila.
+ * - Quien reserva recibe una clave (columna E) que guarda su móvil; con ella puede deshacerla.
  *
  * Para actualizar sin cambiar la URL: Implementar → Gestionar implementaciones → editar → Nueva versión.
  */
@@ -97,17 +98,12 @@ function doPost(e) {
     const r = reservas[id];
     const token = Utilities.getUuid();
 
-    if (accion === "unirse") {
-      if (!r) return json_({ ok: false, error: "libre", reservas });
-      if (!r.compartido) return json_({ ok: false, error: "no-compartido", reservas });
-      if (r.nombres.length >= MAX_PERSONAS) return json_({ ok: false, error: "lleno", reservas });
-      sh.appendRow([id, articulo, nombre, new Date(), token, "", "se une"]);
-      return json_({ ok: true, reservas: leer_(), token });
-    }
+    // Unirse a un regalo ya reservado está desactivado: si se regala entre varios,
+    // quien reserva pone todos los nombres («Ana y Pedro») y el regalo queda bloqueado igual.
+    if (accion !== "reservar") return json_({ ok: false, error: "no-permitido", reservas });
 
-    // Reservar (primera persona)
     if (r) return json_({ ok: false, error: "ocupado", reservas });
-    sh.appendRow([id, articulo, nombre, new Date(), token, datos.compartido ? "sí" : "", "reserva"]);
+    sh.appendRow([id, articulo, nombre, new Date(), token, "", "reserva"]);
     return json_({ ok: true, reservas: leer_(), token });
   } finally {
     lock.releaseLock();

@@ -1,7 +1,7 @@
 {
   "name": "La lista de Liam",
   "short_name": "Lista de Liam",
-  "description": "Elige un regalo y resérvalo con tu nombre para que nadie lo repita.",
+  "description": "Liam ya viene en camino. Elige un regalo y resérvalo con tu nombre para que nadie lo repita.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -15,7 +15,7 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://albertomsevilla.github.io/lista-bebe/">
 <meta property="og:title" content="La lista de Liam">
-<meta property="og:description" content="Liam ya viene en camino. Elige un regalo y resérvalo con tu nombre, solo o a medias con más gente.">
+<meta property="og:description" content="Liam ya viene en camino. Elige un regalo y resérvalo con tu nombre para que nadie lo repita.">
 <meta property="og:image" content="https://albertomsevilla.github.io/lista-bebe/portada.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -184,13 +184,7 @@ main { padding-block: 36px 24px; }
 .locked svg { width: 18px; height: 18px; flex: none; color: var(--tone); }
 .locked span { min-width: 0; overflow-wrap: anywhere; }
 .locked small { display: block; font-weight: 600; color: var(--muted); font-size: .8rem; }
-/* Regalo compartido */
-.share { display: flex; gap: 10px; align-items: flex-start; font-size: .88rem; color: var(--muted); cursor: pointer;
-  background: var(--soft); border-radius: 12px; padding: 10px 12px; }
-.share input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--ink); }
-.share b { color: var(--ink); }
-.card.shared { border-top-color: var(--tone); background: linear-gradient(var(--soft), var(--surface) 55%); }
-.card.shared .locked svg { width: 22px; height: 22px; }
+.reserve .hint { margin: -2px 0 2px; font-size: .8rem; color: var(--muted); }
 /* Celebración al reservar */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
 .confetti span { position: absolute; top: -24px; left: var(--x); font-size: var(--s); color: var(--c); line-height: 1;
@@ -248,7 +242,7 @@ footer svg { width: 22px; height: 22px; color: var(--care); vertical-align: -5px
     <div class="hero-text">
       <span class="eyebrow">Liam ya viene en camino</span>
       <h1>La lista de Liam</h1>
-      <p>Lo que nos hace falta para la llegada de Liam. Elige lo que quieras regalar, pon tu nombre y quedará reservado para que nadie lo repita. También podéis regalar algo entre varios.</p>
+      <p>Lo que nos hace falta para la llegada de Liam. Elige lo que quieras regalar, pon tu nombre y quedará reservado para que nadie lo repita. Si lo regaláis entre varios, poned todos los nombres.</p>
     </div>
     <svg class="mobile" viewBox="0 0 170 200" aria-hidden="true">
       <line x1="85" y1="0" x2="85" y2="34" stroke="#c9d3ef" stroke-width="2"/>
@@ -282,8 +276,8 @@ footer svg { width: 22px; height: 22px; color: var(--care); vertical-align: -5px
     </div>
     <div class="how">
       <div><b>1</b><p><strong>Elige</strong> algo de la lista que te apetezca regalar.</p></div>
-      <div><b>2</b><p><strong>Pulsa «Lo regalo yo»</strong>, escribe tu nombre y, si quieres, márcalo como <strong>regalo compartido</strong>.</p></div>
-      <div><b>3</b><p><strong>Queda reservado</strong> a tu nombre. Si es compartido, otros pueden pulsar <strong>«Me uno»</strong>.</p></div>
+      <div><b>2</b><p><strong>Pulsa «Lo regalo yo»</strong> y escribe tu nombre (o los de todos, si es entre varios).</p></div>
+      <div><b>3</b><p><strong>Queda reservado</strong> y nadie más puede cogerlo.</p></div>
     </div>
     <p class="notice" id="notice" aria-live="polite"></p>
     <main id="list-wrap"><div id="list"><p class="msg">Cargando la lista…</p></div></main>
@@ -346,7 +340,6 @@ let ITEMS = [], reservas = {}, reservasOk = false, openForm = null, formError = 
 const LOCK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 const slug = s => norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 function savedName() { try { return localStorage.getItem("lista-bebe-nombre") || ""; } catch (e) { return ""; } }
-const GROUP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM9 13c-3.3 0-7 1.6-7 4.5V20h14v-2.5C16 14.6 12.3 13 9 13zm7.5 0c-.6 0-1.2.1-1.8.2 1.4 1 2.3 2.4 2.3 4.3V20h5v-2.3c0-2.8-3-4.7-5.5-4.7z"/></svg>';
 // Acepta el formato nuevo { nombres, compartido } y el antiguo (solo el nombre)
 function setReservas(x) {
   const out = {};
@@ -363,7 +356,7 @@ let mine = {}; try { mine = JSON.parse(localStorage.getItem("lista-bebe-reservas
 function saveMine() { try { localStorage.setItem("lista-bebe-reservas", JSON.stringify(mine)); } catch (e) {} }
 
 // Lluvia de estrellitas, corazones y lunas + mensaje de gracias
-function celebrar(nombre, articulo, tipo) {
+function celebrar(nombre, articulo) {
   const formas = ["★", "♥", "☾", "★", "✦"];
   const colores = ["#ffe9a8", "#f4c6d3", "#bfe6dc", "#8fa8e0", "#ec9bb2", "#f0bf6c"];
   const box = el("div", "confetti"); box.setAttribute("aria-hidden", "true");
@@ -383,12 +376,7 @@ function celebrar(nombre, articulo, tipo) {
 
   document.querySelectorAll(".toast").forEach(t => t.remove());
   const t = el("div", "toast"); t.setAttribute("role", "status");
-  const textos = {
-    unirse: `Te has unido al regalo compartido «${articulo}».`,
-    compartido: `«${articulo}» queda reservado como regalo compartido: otros podrán unirse.`,
-    reserva: `«${articulo}» queda reservado a tu nombre.`,
-  };
-  t.append(el("strong", null, `¡Gracias, ${nombre}!`), el("span", null, textos[tipo] || textos.reserva));
+  t.append(el("strong", null, `¡Gracias, ${nombre}!`), el("span", null, `«${articulo}» queda reservado a vuestro nombre.`.replace("vuestro", / y |,/.test(nombre) ? "vuestro" : "tu")));
   document.body.append(t);
   requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add("show")));
   setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); }, 4500);
@@ -477,49 +465,23 @@ function render() {
       if (it.open) {
         card.append(el("span", "anywhere", "Cualquier marca vale: siempre hace falta, no hace falta reservar"));
       } else if (r) {
-        card.classList.add(r.compartido ? "shared" : "reserved");
+        card.classList.add("reserved");
         const lk = el("div", "locked");
-        lk.innerHTML = r.compartido ? GROUP : LOCK;
-        let titulo, sub;
-        if (r.compartido) {
-          titulo = "Regalo compartido";
-          sub = "Entre " + juntar(r.nombres.map(n => isMine && n === mine[it.id].nombre ? "tú" : n));
-        } else {
-          titulo = isMine ? "Lo regalas tú" : "Reservado por " + r.nombres[0];
-          sub = isMine ? "Nadie más puede elegirlo" : "Ya no se puede elegir";
-        }
-        const t = el("span", null, titulo);
-        t.append(el("small", null, sub));
+        lk.innerHTML = LOCK;
+        const quien = juntar(r.nombres);
+        const t = el("span", null, isMine ? "Lo regalas tú" : "Reservado por " + quien);
+        t.append(el("small", null, isMine ? "A nombre de " + quien + ". Nadie más puede elegirlo" : "Ya no se puede elegir"));
         lk.append(t);
         card.append(lk);
-        if (openForm === "unirse:" + it.id) {
-          card.append(reserveForm(it, true));
-        } else {
-          const acts = el("div", "actions");
-          if (r.compartido && !isMine && reservasOk) {
-            const j = el("button", "pick", "Me uno a este regalo");
-            j.type = "button";
-            j.setAttribute("aria-label", "Unirme al regalo compartido de " + it.name);
-            j.onclick = () => { openForm = "unirse:" + it.id; formError = ""; render(); };
-            acts.append(j);
-          }
-          if (r.compartido && /^https:\/\//i.test(it.url)) {
-            const a = el("a", "go", "Ver producto →");
-            a.href = it.url; a.target = "_blank"; a.rel = "noopener";
-            a.setAttribute("aria-label", "Ver " + it.name + (it.store ? " en " + it.store : ""));
-            acts.append(a);
-          }
-          if (acts.childNodes.length) card.append(acts);
-          if (isMine) {
-            const u = el("button", "undo", r.compartido && r.nombres.length > 1 ? "Ya no participo" : "Ya no lo regalo");
-            u.type = "button";
-            u.setAttribute("aria-label", "Quitar mi reserva de " + it.name);
-            u.onclick = () => cancelar(it, u);
-            card.append(u);
-          }
+        if (isMine) {
+          const u = el("button", "undo", "Ya no lo regalo");
+          u.type = "button";
+          u.setAttribute("aria-label", "Quitar mi reserva de " + it.name);
+          u.onclick = () => cancelar(it, u);
+          card.append(u);
         }
       } else if (openForm === it.id) {
-        card.append(reserveForm(it, false));
+        card.append(reserveForm(it));
       }
       if (!r && openForm !== it.id) {
         const actions = el("div", "actions");
@@ -557,24 +519,16 @@ function render() {
     reservasOk ? "" : "Ahora mismo no se pueden cargar las reservas. Recarga la página en un momento.";
 }
 
-function reserveForm(it, unirse) {
+function reserveForm(it) {
   const f = el("form", "reserve");
   const inId = "nombre-" + it.id;
-  const lab = el("label", null, unirse ? "¿Cómo te llamas? (o los nombres de quienes os unís)" : "¿Cómo te llamas?"); lab.htmlFor = inId;
+  const lab = el("label", null, "¿Quién lo regala?"); lab.htmlFor = inId;
   const inp = el("input"); inp.id = inId; inp.maxLength = 60; inp.required = true; inp.autocomplete = "name";
-  inp.placeholder = unirse ? "Tu nombre" : "Tu nombre (o «Ana y Pedro»)"; inp.value = savedName();
-  f.append(lab, inp);
-  let chk = null;
-  if (!unirse) {
-    const sw = el("label", "share");
-    chk = el("input"); chk.type = "checkbox"; chk.id = "compartido-" + it.id;
-    const txt = el("span");
-    txt.append(el("b", null, "Regalo compartido"), document.createTextNode(" · otras personas podrán unirse y regalarlo juntos"));
-    sw.append(chk, txt);
-    f.append(sw);
-  }
+  inp.placeholder = "Tu nombre"; inp.value = savedName();
+  const hint = el("p", "hint", "Si lo regaláis entre varios, poned todos los nombres: «Ana y Pedro».");
+  f.append(lab, inp, hint);
   const row = el("div", "row");
-  const ok = el("button", "ok", unirse ? "Unirme" : "Reservar"); ok.type = "submit";
+  const ok = el("button", "ok", "Reservar"); ok.type = "submit";
   const cancel = el("button", "cancel", "Cancelar"); cancel.type = "button";
   cancel.onclick = () => { openForm = null; render(); };
   row.append(ok, cancel);
@@ -584,22 +538,19 @@ function reserveForm(it, unirse) {
     ev.preventDefault();
     const nombre = inp.value.trim();
     if (!nombre) { inp.focus(); return; }
-    ok.disabled = true; ok.textContent = unirse ? "Uniéndote…" : "Reservando…";
+    ok.disabled = true; ok.textContent = "Reservando…";
     try { localStorage.setItem("lista-bebe-nombre", nombre); } catch (e) {}
     try {
-      const body = { accion: unirse ? "unirse" : "reservar", id: it.id, nombre, articulo: it.name, compartido: !!(chk && chk.checked) };
       const res = await fetch(RESERVAS_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(body) });
+        body: JSON.stringify({ accion: "reservar", id: it.id, nombre, articulo: it.name }) });
       const data = await res.json();
       if (data.reservas) setReservas(data.reservas);
-      const guardado = reservas[it.id] ? reservas[it.id].nombres[reservas[it.id].nombres.length - 1] : nombre;
       if (data.ok) {
-        if (data.token) { mine[it.id] = { token: data.token, nombre: unirse ? guardado : reservas[it.id].nombres[0] }; saveMine(); }
+        if (data.token && reservas[it.id]) { mine[it.id] = { token: data.token, nombre: reservas[it.id].nombres[0] }; saveMine(); }
         openForm = null; formError = "";
-        celebrar(nombre, it.name, unirse ? "unirse" : (body.compartido ? "compartido" : "reserva"));
+        celebrar(nombre, it.name);
       }
-      else if (data.error === "ocupado" || data.error === "no-compartido" || data.error === "libre") { openForm = null; }
-      else if (data.error === "lleno") { openForm = null; formError = ""; document.getElementById("notice").textContent = "Este regalo compartido ya tiene el máximo de personas."; }
+      else if (data.error === "ocupado") { openForm = null; }
       else formError = "No se ha podido reservar. Inténtalo otra vez.";
     } catch (e) {
       formError = "No se ha podido reservar. Revisa la conexión e inténtalo otra vez.";
